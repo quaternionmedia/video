@@ -8,17 +8,15 @@ from pprint import pprint
 def seconds(t):
     return sum(x * round(float(s), 2) for x, s in zip([3600, 60, 1], t.split(":")))
 
-def main():
+def csvChapters(csvFile, videoName):
     edl = []
-    infiles = set()
-    with open(argv[1], 'r') as f:
+    with open(csvFile, 'r') as f:
         csvReader = reader(f)
+        next(csvReader) # skip header
         for row in csvReader:
             edl.append(row)
-            infiles.add(row[0])
 
     pprint(edl)
-    print(infiles)
     clips = []
     meta = [';FFMETADATA1\n', 'title=Xmas2\n', 'artist=Harbert Home Videos\n\n']
     t = 0
@@ -31,24 +29,26 @@ def main():
         meta.append(f'END={end}\n')
         meta.append(f'title={clip[4]}\n\n')
         t = end
-    with open('test.ffconcat', 'w') as f:
+    with open('chapters.ffconcat', 'w') as f:
         f.write(''.join(clips))
-    with open('test.ffmeta', 'w') as f:
+    with open('meta.ffmeta', 'w') as f:
         f.write(''.join(meta))
     run([
         'ffmpeg', '-f', 'concat',
-        '-i', 'test.ffconcat',
+        '-i', 'chapters.ffconcat',
         '-c', 'copy',
-        'xmas2.mp4'
+        'tmp.mp4'
     ])
     run([
-        'ffmpeg', '-i', 'xmas2.mp4',
-        '-i', 'test.ffmeta',
+        'ffmpeg', '-i', 'tmp.mp4',
+        '-i', 'meta.ffmeta',
         '-map_metadata', '1',
         '-c', 'copy',
-        'xmas2b.mp4'
+        videoName
     ])
-        
+    run(['rm', 'tmp.mp4'])
+
 
 if __name__ == '__main__':
-    main()
+    # csvFile, videoName
+    csvChapters(argv[1], argv[2])
